@@ -3,7 +3,12 @@ import os
 import sys
 import urllib.request
 import json
-from kubernetes import client, config
+
+try:
+    from kubernetes import client, config
+except ImportError:
+    client = None
+    config = None
 
 def get_carbon_intensity():
     # If a real API key is configured, query the real Electricity Maps API
@@ -34,6 +39,9 @@ def get_carbon_intensity():
 
 def scale_deployment(name, namespace, replicas):
     print(f"Scaling deployment '{name}' in namespace '{namespace}' to {replicas} replicas...")
+    if client is None or config is None:
+        print("Kubernetes client not installed; skipping scale operation in mock mode.")
+        return
     try:
         config.load_incluster_config()
     except Exception:

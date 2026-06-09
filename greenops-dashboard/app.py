@@ -1,24 +1,69 @@
 #!/usr/bin/env python3
 import os
 import time
-from flask import Flask, render_template, jsonify, request
-from kubernetes import client, config
+from pathlib import Path
 
-app = Flask(__name__)
+try:
+    from flask import Flask, render_template, jsonify, request
+except ImportError:
+    Flask = None
+
+    class _MockRequest:
+        method = "GET"
+        json = None
+
+    request = _MockRequest()
+
+    def render_template(template_name):
+        template_path = Path(__file__).resolve().parent / "templates" / template_name
+        return template_path.read_text(encoding="utf-8")
+
+    def jsonify(*args, **kwargs):
+        if args and kwargs:
+            payload = dict(*args, **kwargs)
+        elif args:
+            payload = args[0]
+        else:
+            payload = kwargs
+        return payload
+
+try:
+    from kubernetes import client, config
+except ImportError:
+    client = None
+    config = None
+
+if Flask is not None:
+    app = Flask(__name__)
+else:
+    class _MockFlaskApp:
+        def route(self, *_args, **_kwargs):
+            def decorator(func):
+                return func
+
+            return decorator
+
+        def run(self, *_args, **_kwargs):
+            print("Flask is not installed; running in mock mode.")
+
+    app = _MockFlaskApp()
 
 # Try to load Kubernetes configuration
 k8s_available = False
-try:
-    config.load_incluster_config()
-    k8s_available = True
-    print("Loaded in-cluster Kubernetes config.")
-except Exception as e:
+if config is not None:
     try:
-        config.load_kube_config()
+        config.load_incluster_config()
         k8s_available = True
-        print("Loaded local kube_config.")
+        print("Loaded in-cluster Kubernetes config.")
     except Exception:
-        print("Running in Standalone Mock mode (no Kubernetes access).")
+        try:
+            config.load_kube_config()
+            k8s_available = True
+            print("Loaded local kube_config.")
+        except Exception:
+            print("Running in Standalone Mock mode (no Kubernetes access).")
+else:
+    print("Kubernetes client not installed; running in Standalone Mock mode.")
 
 # Global State
 state = {
