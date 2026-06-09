@@ -59,6 +59,12 @@ echo -e "${GREEN}[OK] Karpenter CRDs registered.${NC}"
 # STEP 4: Build & Load Application Images
 # ------------------------------------------------------------------------------
 print_step "4/8: Building and loading Docker images"
+echo -e "${YELLOW}Building batch-processor image...${NC}"
+docker build -t batch-processor:latest -f ./cron-scheduler/Dockerfile.batch ./cron-scheduler
+
+echo -e "${YELLOW}Loading batch-processor into Minikube...${NC}"
+minikube -p "${PROFILE}" image load batch-processor:latest
+
 echo -e "${YELLOW}Building carbon-scheduler image...${NC}"
 docker build -t carbon-scheduler:latest ./cron-scheduler
 
@@ -137,7 +143,7 @@ echo -e "${YELLOW}Waiting for GreenOps Dashboard rollout...${NC}"
 kubectl rollout status deployment/greenops-dashboard -n default --timeout=60s
 
 echo -e "${YELLOW}Waiting for Batch Processor workload rollout...${NC}"
-kubectl rollout status deployment/batch-processor -n default --timeout=60s
+kubectl rollout status deployment/batch-processor -n default --timeout=120s
 
 echo -e "${GREEN}[OK] GreenOps Dashboard and workload are online!${NC}"
 

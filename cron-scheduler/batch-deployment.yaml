@@ -19,7 +19,8 @@ spec:
     spec:
       containers:
         - name: processor
-          image: nginx:alpine
+          image: batch-processor:latest
+          imagePullPolicy: Never
           resources:
             limits:
               cpu: 100m
